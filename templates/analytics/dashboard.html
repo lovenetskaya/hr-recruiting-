@@ -1,0 +1,112 @@
+{% extends "analytics/base.html" %}
+{% block title %}Обзор · HR Аналитика{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div><h1>Обзор рекрутинга</h1><p>Показатели найма и приоритеты для улучшения работы HR-службы.</p></div>
+  {% if segments %}
+  <form class="filters" method="get">
+    <label>Подразделение
+      <select name="segment" data-segment>
+        {% for segment in segments %}<option value="{{ segment.pk }}" {% if segment == selected %}selected{% endif %}>{{ segment.name }}</option>{% endfor %}
+      </select>
+    </label>
+    {% if observations %}
+    <label>Период
+      <select name="month" data-month>
+        {% for item in observations %}<option value="{{ item.month|date:'Y-m' }}" {% if item == current %}selected{% endif %}>{{ item.month|date:"F Y"|capfirst }}</option>{% endfor %}
+      </select>
+    </label>
+    {% endif %}
+    <button class="button secondary filter-button" type="submit">Показать</button>
+  </form>
+  {% endif %}
+</header>
+{% if current %}
+<section class="overview" aria-label="Общая оценка">
+  <div>
+    <p class="overview-label">{{ selected.name }} <span aria-hidden="true">/</span> {{ month_label }}</p>
+    <h2>Индекс эффективности</h2>
+    <p class="overview-description">Средневзвешенное выполнение целей по доступным критериям.</p>
+  </div>
+  <div class="total">
+    <div class="total-value">{% if report.score is not None %}{{ report.score|floatformat:1 }}{% else %}—{% endif %}<span> / 100</span></div>
+    <div class="total-caption">Покрытие весов {{ report.coverage|floatformat:0 }}%</div>
+  </div>
+</section>
+
+<section class="kpis" aria-label="Основные показатели">
+  {% for kpi in kpis %}
+  <article class="card kpi">
+    <h2>{{ kpi.label }}</h2>
+    <p>{% if kpi.value is not None %}{{ kpi.value|floatformat:kpi.precision|default_if_none:"—" }} <small>{{ kpi.unit }}</small>{% else %}—{% endif %}</p>
+  </article>
+  {% endfor %}
+</section>
+
+<div class="chart-grid">
+  <section class="card panel">
+    <h2>Динамика эффективности</h2>
+    <p class="panel-intro">Индекс по месяцам · шкала от 0 до 100</p>
+    {{ chart|json_script:"chart-data" }}
+    <canvas id="trend" role="img" aria-label="График индекса по месяцам" hidden></canvas>
+    <details class="chart-details" open>
+      <summary>Значения по месяцам</summary>
+      <div class="table-wrap">
+        <table class="compact"><thead><tr><th>Месяц</th><th>Индекс</th><th>Покрытие</th></tr></thead>
+          <tbody>{% for point in chart %}<tr><td>{{ point.label }}</td><td>{% if point.value is not None %}{{ point.value|floatformat:1 }}{% else %}—{% endif %}</td><td>{{ point.coverage|floatformat:0 }}%</td></tr>{% endfor %}</tbody>
+        </table>
+      </div>
+    </details>
+  </section>
+  <section class="card panel">
+    <h2>Воронка найма</h2>
+    <p class="panel-intro">Число кандидатов на каждом этапе</p>
+    <div class="funnel">
+      {% for stage in funnel %}
+      <div>
+        <div class="funnel-label"><span>{{ stage.name }}</span><strong>{{ stage.count }}</strong></div>
+        <meter min="0" max="100" value="{{ stage.width|floatformat:'3u' }}" aria-label="{{ stage.name }}, доля от числа откликов"></meter>
+        {% if stage.transition is not None %}<small>{{ stage.transition|floatformat:1 }}% от предыдущего этапа</small>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+
+<section class="card panel insights" id="recommendations">
+  <h2>Слабые стороны и рекомендации</h2>
+  <p class="panel-intro">Приоритет определяется потерей баллов с учётом веса критерия.</p>
+  {% for row in report.weaknesses %}
+  <article class="insight">
+    <div><h3>{{ row.criterion.name }}</h3><p>{{ row.recommendation }}</p></div>
+    <span class="loss">−{{ row.loss|floatformat:2 }} балла</span>
+  </article>
+  {% empty %}
+    {% if report.score is None %}<p>Добавьте критерии и внесите показатели для расчёта.</p>
+    {% else %}<p>Цели достигнуты по всем критериям, по которым есть данные.</p>{% endif %}
+  {% endfor %}
+</section>
+
+{% if report.rows %}
+<section class="card panel insights">
+  <h2>Расчёт по критериям</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Критерий</th><th>Показатель</th><th>Вес</th><th>Факт</th><th>Цель</th><th>Выполнение</th></tr></thead>
+      <tbody>
+        {% for row in report.rows %}
+        <tr><td>{{ row.criterion.name }}</td><td>{{ row.criterion.get_metric_display }}</td><td>{{ row.weight_pct|floatformat:1 }}%</td><td>{% if row.actual is not None %}{{ row.actual|floatformat:2 }}{% else %}—{% endif %}</td><td>{{ row.criterion.target|floatformat:2 }}</td><td>{% if row.score is not None %}{{ row.score|floatformat:1 }}%{% else %}Нет данных{% endif %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+{% else %}
+<section class="card panel empty">
+  <h2>Пока нет данных для обзора</h2>
+  {% if segments %}<p>Добавьте показатели подразделения за первый месяц.</p><a class="button" href="{% url 'observation_new' %}">Внести показатели</a>
+  {% else %}<p>Создайте подразделение, чтобы начать вести мониторинг.</p><a class="button" href="{% url 'segment_new' %}">Создать подразделение</a>{% endif %}
+</section>
+{% endif %}
+{% endblock %}

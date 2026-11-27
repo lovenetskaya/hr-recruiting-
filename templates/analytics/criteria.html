@@ -1,0 +1,32 @@
+{% extends "analytics/base.html" %}
+{% block title %}Критерии оценки · HR Аналитика{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div><h1>Критерии оценки</h1><p>Объединяйте критерии в группы и задавайте их относительную значимость в баллах.</p></div>
+  <a class="button" href="{% url 'criterion_new' %}">Добавить группу</a>
+</header>
+{% if error %}<p class="error-banner" role="alert">{{ error }}</p>{% endif %}
+{% for group in tree %}
+<section class="card panel criteria-card">
+  <div class="section-head">
+    <div><h2>{{ group.criterion.name }}</h2><p class="panel-intro">{{ group.criterion.points }} б. · вес группы {{ group.weight_pct|floatformat:1 }}%</p></div>
+    <div class="actions">
+      <a class="button secondary" href="{% url 'criterion_edit' group.criterion.pk %}">Изменить</a>
+      <a class="button secondary" href="{% url 'criterion_new' %}?parent={{ group.criterion.pk }}">Добавить критерий</a>
+    </div>
+  </div>
+  {% if group.children %}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Критерий</th><th>Баллы</th><th>Вес в группе</th><th>Общий вес</th><th>Цель</th></tr></thead>
+      <tbody>{% for row in group.children %}
+        <tr><td><a href="{% url 'criterion_edit' row.criterion.pk %}">{{ row.criterion.name }}</a></td><td>{{ row.criterion.points }}</td><td>{{ row.local_pct|floatformat:1 }}%</td><td>{{ row.weight_pct|floatformat:1 }}%</td><td>{% if row.criterion.direction == 'lower' %}≤{% else %}≥{% endif %} {{ row.criterion.target|floatformat:2 }} · {{ row.criterion.get_metric_display }}</td></tr>
+      {% endfor %}</tbody>
+    </table>
+  </div>
+  {% else %}<p>В группе пока нет критериев.</p>{% endif %}
+</section>
+{% empty %}
+<section class="card panel empty"><h2>Иерархия пока пуста</h2><p>Добавьте первую группу для оценки рекрутинга.</p></section>
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,31 @@
+{% load static %}
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}HR Аналитика{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'analytics/app.css' %}">
+  <script src="{% static 'analytics/app.js' %}" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#main">К содержанию</a>
+<div class="layout">
+  <aside class="sidebar">
+    <a class="brand" href="{% url 'dashboard' %}">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span><strong>HR Аналитика</strong><small>Рекрутинговая деятельность</small></span>
+    </a>
+    {% firstof section request.resolver_match.url_name as current_nav %}
+    <nav aria-label="Основная навигация">
+      <a class="nav-link {% if current_nav == 'dashboard' %}active{% endif %}" href="{% url 'dashboard' %}"><span aria-hidden="true">▦</span>Обзор</a>
+      <a class="nav-link {% if current_nav == 'criteria' %}active{% endif %}" href="{% url 'criteria' %}"><span aria-hidden="true">◇</span>Критерии оценки</a>
+      <a class="nav-link {% if current_nav == 'monitoring' %}active{% endif %}" href="{% url 'monitoring' %}"><span aria-hidden="true">≡</span>Мониторинг</a>
+    </nav>
+  </aside>
+  <main class="main" id="main">
+    {% block content %}{% endblock %}
+  </main>
+</div>
+</body>
+</html>

@@ -1,0 +1,32 @@
+{% extends "analytics/base.html" %}
+{% block title %}{{ title }} · HR Аналитика{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div><h1>{{ title }}</h1>{% if description %}<p>{{ description }}</p>{% endif %}</div>
+  <a class="button secondary" href="{{ back }}">Назад</a>
+</header>
+{% if request.resolver_match.url_name == 'observation_new' and not form.segment.field.queryset.exists %}
+<p class="error-banner">Сначала <a href="{% url 'segment_new' %}">создайте подразделение</a>.</p>
+{% endif %}
+<form class="card panel editor" method="post">
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+  <div class="fields">
+    {% for field in form %}
+    <div class="field {% if field.name == 'recommendation' %}wide{% endif %}">
+      {{ field.label_tag }}
+      {{ field }}
+      {% if field.help_text %}<small id="{{ field.auto_id }}_helptext">{{ field.help_text }}</small>{% endif %}
+      {{ field.errors }}
+    </div>
+    {% endfor %}
+  </div>
+  <button class="button" type="submit">Сохранить</button>
+</form>
+{% if criterion %}
+<form class="delete-form" method="post" action="{% url 'criterion_delete' criterion.pk %}" data-delete>
+  {% csrf_token %}
+  <button class="button danger" type="submit">Удалить элемент</button>
+</form>
+{% endif %}
+{% endblock %}

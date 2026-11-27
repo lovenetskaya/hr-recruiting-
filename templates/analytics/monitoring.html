@@ -1,0 +1,30 @@
+{% extends "analytics/base.html" %}
+{% block title %}Мониторинг · HR Аналитика{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div><h1>Мониторинг</h1><p>Ежемесячные показатели подбора по подразделениям.</p></div>
+  <div class="actions">
+    <a class="button secondary" href="{% url 'segment_new' %}">Новое подразделение</a>
+    <a class="button" href="{% url 'observation_new' %}">Внести показатели</a>
+  </div>
+</header>
+{% if records %}
+<section class="card panel">
+  <h2>Журнал показателей</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Период</th><th>Подразделение</th><th>Отклики</th><th>Офферы</th><th>Наймы</th><th>Срок, дни</th><th><span class="sr-only">Действия</span></th></tr></thead>
+      <tbody>{% for record in records %}
+      <tr>
+        <td>{{ record.month|date:"F Y"|capfirst }}</td><td>{{ record.segment }}</td><td>{{ record.applications }}</td><td>{{ record.offers }}</td><td>{{ record.hires }}</td>
+        <td>{% if record.days is not None %}{{ record.days|floatformat:1 }}{% else %}—{% endif %}</td>
+        <td><a href="{% url 'observation_edit' record.pk %}">Изменить<span class="sr-only"> {{ record.segment }}, {{ record.month|date:"F Y" }}</span></a></td>
+      </tr>
+      {% endfor %}</tbody>
+    </table>
+  </div>
+</section>
+{% else %}
+<section class="card panel empty"><h2>Записей пока нет</h2><p>Создайте подразделение и внесите показатели за месяц.</p></section>
+{% endif %}
+{% endblock %}
